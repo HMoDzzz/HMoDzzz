@@ -1,0 +1,256 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HMoDzzz | 3D Gaming Hub</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#070812;color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ display:flex;align-items:center;justify-content:space-between;
+ padding:18px 6%;background:#0c1020;
+ border-bottom:1px solid #4637a5;
+ box-shadow:0 0 25px #613bff44;
+}
+.logo{font-size:29px;font-weight:900;color:#a78bff;
+ text-shadow:0 0 18px #8b5cff}
+button{
+ background:linear-gradient(110deg,#713cff,#00bfff);
+ border:0;padding:12px 18px;color:white;
+ border-radius:9px;font-weight:bold;cursor:pointer;
+}
+button:hover{box-shadow:0 0 20px #875cff}
+.layout{display:flex;min-height:90vh}
+aside{
+ width:220px;padding:20px;background:#0c1020;
+ border-right:1px solid #31245e;
+}
+aside button{width:100%;margin:8px 0}
+main{flex:1;padding:28px;min-width:0}
+.hero{
+ padding:55px 25px;text-align:center;
+ background:radial-gradient(ellipse at top,#39217a,#101329 55%,#070812);
+ border:1px solid #5940c7;border-radius:20px;
+ box-shadow:0 0 35px #7040ff33;
+}
+.hero h1{font-size:clamp(35px,7vw,65px);
+ color:#b7a2ff;text-shadow:0 0 25px #814bff}
+.hero p{color:#b7bdd8}
+.card{
+ background:#111629;padding:22px;border-radius:15px;
+ border:1px solid #38365f;margin-top:20px;
+ box-shadow:0 0 18px #5734c522;
+}
+h2{color:#a995ff}
+input{
+ width:100%;padding:13px;margin:8px 0;
+ border-radius:8px;border:1px solid #49416f;
+ background:#080d1b;color:white;
+}
+.grid{
+ display:grid;grid-template-columns:
+ repeat(auto-fit,minmax(180px,1fr));gap:15px;
+}
+.item{
+ background:#171c31;border:1px solid #39365f;
+ padding:15px;border-radius:12px;overflow-wrap:anywhere;
+}
+.item img{max-width:100%;max-height:150px;object-fit:contain}
+.hidden{display:none}
+small{color:#929ab7}
+a{color:#91caff}
+@media(max-width:650px){
+ .layout{display:block}
+ aside{width:100%;display:flex;flex-wrap:wrap}
+ aside h2{width:100%}
+ aside button{width:auto;flex:1}
+ main{padding:14px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">⚡ HMoDzzz</div>
+ <button onclick="page('login')">ADMIN LOGIN</button>
+</header>
+
+<div class="layout">
+<aside>
+ <h2>HMoDzzz</h2>
+ <button onclick="page('home')">🏠 Home</button>
+ <button onclick="page('models')">🎮 Models</button>
+ <button onclick="page('login')">🔐 Admin</button>
+</aside>
+
+<main>
+
+<section id="home">
+ <div class="hero">
+  <h1>HMoDzzz</h1>
+  <p>ULTIMATE 3D GAMING MODEL HUB</p>
+  <button onclick="page('models')">EXPLORE MODELS →</button>
+ </div>
+ <div class="card">
+  <h2>Welcome Gamer!</h2>
+  <p>Discover 3D models, game assets and more.</p>
+  <p>GLB • FBX • PHOTOS • MODEL LINKS</p>
+ </div>
+</section>
+
+<section id="models" class="hidden">
+ <h1>🎮 Model Gallery</h1>
+ <input id="search" placeholder="Search models..."
+ oninput="render()">
+ <div class="grid" id="gallery"></div>
+</section>
+
+<section id="login" class="hidden">
+ <div class="card">
+  <h2>Admin Login</h2>
+  <input id="username" placeholder="Username">
+  <input id="password" type="password" placeholder="Password">
+  <button onclick="login()">LOGIN</button>
+  <p id="loginMsg"></p>
+ </div>
+</section>
+
+<section id="admin" class="hidden">
+ <h1>⚡ Admin Dashboard</h1>
+
+ <div class="card">
+  <h2>Upload 3D Files</h2>
+  <input id="files" type="file" multiple
+  accept=".glb,.fbx,image/*">
+  <input id="link" placeholder="Paste GLB / FBX URL (optional)">
+  <button onclick="upload()">UPLOAD FILES</button>
+  <p><small>Photos are optional. Select GLB, FBX or images.</small></p>
+ </div>
+
+ <div class="card">
+  <h2>➕ Add New Admin</h2>
+  <input id="newUser" placeholder="New admin username">
+  <input id="newPass" type="password" placeholder="New password">
+  <input id="invite" placeholder="One-time secret code">
+  <button onclick="addAdmin()">CREATE ADMIN</button>
+  <p id="adminMsg"></p>
+ </div>
+
+ <div class="card">
+  <h2>Manage Files</h2>
+  <div id="manage"></div>
+ </div>
+ <button onclick="logout()">LOGOUT</button>
+</section>
+
+</main>
+</div>
+
+<script>
+// FRONT-END DEMO ONLY.
+// Production requires a secure server and database.
+let admins=JSON.parse(localStorage.getItem('hmAdmins'))||
+[{user:'admin',pass:'12345'}];
+
+let used=JSON.parse(localStorage.getItem('hmUsed'))||[];
+let uploads=JSON.parse(localStorage.getItem('hmUploads'))||[];
+let logged=false;
+
+if(!localStorage.getItem('hmInvite'))
+localStorage.setItem('hmInvite','HMOD-ONE-TIME-2026');
+
+function save(){
+ localStorage.setItem('hmAdmins',JSON.stringify(admins));
+ localStorage.setItem('hmUsed',JSON.stringify(used));
+ localStorage.setItem('hmUploads',JSON.stringify(uploads));
+}
+
+function page(id){
+ ['home','models','login','admin'].forEach(x=>
+ document.getElementById(x).classList.add('hidden'));
+ document.getElementById(id).classList.remove('hidden');
+ if(id==='models')render();
+ if(id==='admin'&&logged)manage();
+}
+
+function login(){
+ let u=username.value,p=password.value;
+ if(admins.some(a=>a.user===u&&a.pass===p)){
+ logged=true;page('admin');
+ }else loginMsg.textContent='Wrong login details!';
+}
+
+function addAdmin(){
+ if(!logged)return;
+ let u=newUser.value.trim(),p=newPass.value,c=invite.value;
+ if(!u||!p||!c)return adminMsg.textContent='Fill all fields!';
+ if(c!==localStorage.getItem('hmInvite')||used.includes(c))
+ return adminMsg.textContent='Invalid or used code!';
+ if(admins.some(a=>a.user===u))
+ return adminMsg.textContent='Username already exists!';
+ used.push(c);
+ localStorage.removeItem('hmInvite');
+ admins.push({user:u,pass:p});
+ save();
+ adminMsg.textContent='Admin added!';
+}
+
+function upload(){
+ if(!logged)return;
+ let selected=[...files.files];
+ let url=link.value.trim();
+ if(!selected.length&&!url)return alert('Choose a file or paste a link!');
+ selected.forEach(f=>{
+ let reader=new FileReader();
+ reader.onload=()=>{
+ uploads.push({name:f.name,data:reader.result,type:f.type});
+ save();manage();
+ };
+ reader.readAsDataURL(f);
+ });
+ if(url){
+ uploads.push({name:'External model',url});
+ save();manage();
+ }
+ files.value='';link.value='';
+}
+
+function escapeHTML(s){
+ return String(s||'').replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;',
+ '"':'&quot;',"'":'&#39;'
+ })[c]);
+}
+
+function render(){
+ let q=document.getElementById('search').value.toLowerCase();
+ gallery.innerHTML=uploads.filter(f=>f.name.toLowerCase().includes(q))
+ .map(f=>`<div class="item">
+ <b>${escapeHTML(f.name)}</b>
+ ${f.type?.startsWith('image/')?
+ `<br><img src="${f.data}">`:''}
+ ${f.url?`<p><a href="${escapeHTML(f.url)}" target="_blank" rel="noopener">OPEN LINK</a></p>`:''}
+ </div>`).join('')||'No models uploaded yet.';
+}
+
+function manage(){
+ if(!logged)return;
+ document.getElementById('manage').innerHTML=uploads.map((f,i)=>
+ `<div class="item">${escapeHTML(f.name)}
+ <button onclick="removeFile(${i})">DELETE</button></div>`
+ ).join('')||'No uploads yet.';
+}
+function removeFile(i){
+ if(!logged)return;
+ uploads.splice(i,1);save();manage();
+}
+function logout(){logged=false;page('home')}
+page('home');
+</script>
+</body>
+</html>
